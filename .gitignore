@@ -1,0 +1,42 @@
+cat > .gitignore <<'EOF'
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+credentials.json
+
+# Large datasets and archives
+*.zip
+*.tar
+*.tar.gz
+*.7z
+
+# Model weights and checkpoints
+*.pt
+*.pth
+*.onnx
+*.ckpt
+*.safetensors
+
+# Raw datasets
+data/raw/
+data/processed/
+
+# Temporary files
+tmp/
+temp/
+*.log
+EOF
