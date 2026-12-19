@@ -1,0 +1,93 @@
+# Methodology and reproducibility
+**Handover snapshot:** 2026-12-19 (Asia/Phnom_Penh). All training results are preliminary validation results unless explicitly stated. Evidence tags: **Verified** = read from an available original artifact or computed from its rows; **Reported** = documented in earlier reports/conversation, not independently re-run; **Hypothesis** = plausible explanation; **Recommendation** = proposed, not executed; **Unknown** = missing evidence. See [ARTIFACT_REGISTRY.md](ARTIFACT_REGISTRY.md) for provenance and hashes.
+
+## 1. Task definition, metrics and experimental controls
+Treat each annotated box as an object instance with YOLO label `class_id x_center y_center width height` in normalized [0,1] coordinates. 25-way localization/classification. Multiple boxes per image possible, no class selected without mapping, preserve class list exact. Keep train, val and test separate by confirmed scene groups; prevent near-duplicate leakage and preserve labels/byte hashes. Target class distribution balanced but conditions differ. 
+- IoU=area(intersection)/area(union). In class-aware diagnostics, at confidence c, sort predictions by descending confidence; match each to unused same-class GT on same image with highest IoU meeting ≥0.50. One-to-one. Count TP matched, FP unmatched retained predictions, FN unmatched GT. FP and FN can describe same error, not unique sign count. NMS IoU (.70) is distinct from matching IoU (.50); model confidence floor (.001 or .10 discovery) is distinct from fixed evaluation confidence (.25). 
+- Precision=TP/(TP+FP), recall=TP/(TP+FN), F1=2PR/(P+R). Micro pool counts across classes; macro average per-class P/R/F1 separately, not same as F1_from_macro_P_R. Official precision/recall from Ultralytics validator's operating point; F1_from_mean_P_R harmonic derived from reported P/R. Official AP50 integrates precision–recall at IoU .50, AP50–95 averaged over .50,.55,...,.95 and classes; not percentage of signs detected, stricter localization. Official PR/F1/CM overlays have own evaluation conventions. Custom diagnostic AP and fixed-threshold metrics must stay separate, never combine CM counts into TP/FP/FN. Report fractions or labelled % and changes in percentage points. Empty bins undefined; don't treat as zero. 
+- Model comparison: isolate intended factor (input, model size, data revision), keep initialization, training params, version, seed, hardware, val protocol same as possible; document differences, single runs don't prove causality/significance. Preserve original `args.yaml` and setup, logs, best and last checkpoint SHA. No test inference until final selection. Test metadata read/byte checks for dataset QA do not mean inference. Use validation only for all threshold and model choices.
+
+## 2. Exact configuration paths
+**Google Drive root** `/content/drive/MyDrive/datasets`
+| Artifact | Full absolute path |
+| --- | --- |
+| V2.1 ZIP | /content/drive/MyDrive/datasets/cambodia_dataset_v2_1_FINAL.zip |
+| V2.2 ZIP | /content/drive/MyDrive/datasets/cambodia_dataset_v2_2_FINAL.zip |
+| E01 weights | /content/drive/MyDrive/datasets/cambodia_yolo_training/v2_1_results/v2_1_E01_yolov8n_640/weights |
+| E02 weights | /content/drive/MyDrive/datasets/cambodia_yolo_training/v2_1_results/v2_1_E02_yolov8n_800/weights |
+| E03 weights | /content/drive/MyDrive/datasets/cambodia_yolo_training/v2_1_results/v2_1_E03_yolov8s_800/weights |
+| E04 weights | /content/drive/MyDrive/datasets/cambodia_yolo_training/v2_2_results/v2_2_E04_yolov8n_800/weights |
+| E04 control | /content/drive/MyDrive/datasets/cambodia_yolo_training/v2_2_results/v2_2_E04_yolov8n_800_control |
+| V2.1 Colab dataset runtime | /content/dataset_v2_1_work/cambodia_dataset_v2_1_FINAL/data_colab.yaml |
+| V2.2 Colab dataset runtime | /content/dataset_v2_2_work/cambodia_dataset_v2_2_FINAL/data_colab.yaml |
+
+All main inference checkpoints filename `best.pt`; `last.pt` for resume/record; E04 training uses `yolov8n.pt` base. Do not confuse with previous GTSRB CNN or parking project models. User needs actual weights from Drive, result review ZIPs mostly evidence only; do not assume weights inside. 
+
+**Mac base** `/Users/mac/Documents/Master class/Thesis_projects_document` (spaces, quote in shell). Paths default from actual scripts/notebooks; if reorganized, edit configuration, do not alter expected hashes.
+| Artifact | Relative to Mac base |
+| --- | --- |
+| Original local data | Cam_traffic_sign_11_09 |
+| V2.1 ZIP | cambodia_dataset_v2_1_FINAL.zip |
+| V2.2 ZIP | stage2e_v2_2/cambodia_dataset_v2_2_FINAL.zip |
+| E01 | cambodia_dataset_v2_1/datasets/cambodia_yolo_training/v2_1_results/v2_1_E01_yolov8n_640/weights/best.pt |
+| E02 | cambodia_dataset_v2_1/datasets/cambodia_yolo_training/v2_1_results/v2_1_E02_yolov8n_800/weights/best.pt |
+| E03 | cambodia_dataset_v2_1/datasets/cambodia_yolo_training/v2_1_results/v2_1_E03_yolov8s_800/weights/best.pt |
+| E04 | cambodia_dataset_v2_1/datasets/cambodia_yolo_training/v2_2_results/v2_2_E04_yolov8n_800/weights/best.pt |
+| V2.1 diagnostics | cambodia_dataset_v2_1/datasets/cambodia_yolo_training/v2_1_results/v2_1_error_analysis |
+| V2.1 visual review | cambodia_dataset_v2_1/datasets/cambodia_yolo_training/v2_1_results/v2_1_visual_review |
+| V2.1 characteristics/range | .../v2_1_results/v2_1_dataset_characteristics and v2_1_detection_range |
+| Stage2B audit | stage2b_annotation_completeness/7d0c366b84940e1f |
+| Stage2C patch expected | stage2b_annotation_completeness/7d0c366b84940e1f/stage2c_verified_patch.zip (must match reviewed SHA, not original 17-box ZIP) |
+| Stage2E output | stage2e_v2_2 |
+| Stage4A output base | stage4a_e02_e04_error_analysis |
+| Stage4B output | stage4b_review_output (beside provided Stage4A ZIP by default) |
+
+Older `Cambodia_Traffic_Sign_V2_1_Error_Analysis.ipynb` supports Mac and Colab; edit BASE, DATA_ZIP, MODELS and OUT in section1 to match actual locations if needed. User said weights in Mac path above, not a confirmed local mount in this environment. Stage4A notebook uses explicit Mac PROJECT, DATA_ZIP, LOCAL_TRAINING, MODEL_FILES. E04 Colab-only; don't change to Mac training.
+
+## 3. Reproducibility workflow from original source to V2.1
+1. Archive raw Kaggle download and original metadata/classes_map at source URL, hash it; original labelled derivative provenance incomplete. `Cambodia_Original_42_Class_Dataset_Audit.ipynb` surveys image folder count/readability/resolution inventory, not labels; use original class mapping user supplied. Count 42 sign classes excluding Meta. Exact mapping in DATASET_REPORT. 
+2. Validate normalized box rows, class IDs, missing/orphan label pairs, empty labels, geometric bounds; source 123 empty labels, 89 slight rounding violations. Filter out excluded class IDs and explicitly handle unlabeled/non-target images, don't conflate empty labels and malformed rows. V1 history includes a 24-class pilot and final 25-class subset.
+3. Hash images SHA256, pHash candidate detection, same/cross-class checks. Manual review confirms same-scene edges before grouping. Build V2 non-destructively merging approved multi-sign duplicate scenes and deduplicating highly overlapping boxes, correct verified 15/16 conflict, portable YAML. Preserve provenance/changelog. 
+4. V2.1 manual review 1,183 pairs, 1,177 confirmed only. Connected group assignment seed42 / 20 restarts (corrected script) target70/15/15; check group count/image count/unique paths and each group's assigned split. Use recovered later split_manifest(1).csv/group_manifest(1).csv and verify against actual dataset hash; older corrected audit has different assignment of 7,022 images, see DATASET_REPORT. Do not regenerate and assume byte identity. `inspect_dataset_v2_1.py` optional non-destructive visual QA contact sheets before frozen experiments. Keep test only for structural QA, no test inference. 
+5. Version ZIP immutable; record SHA V2.1 38ece919b43ecd5c5be64adc0037a973cc4aeb2333a29caac4bc5a79b521ba27, archive class mapping and split manifests. Training exact expected counts as DATASET_REPORT. 
+
+## 4. Train E01–E03 (historical) and analyze
+- Colab mount Drive, install pinned ultralytics==8.4.227, restart runtime as needed. Read source setup/args and verify dataset directory after extraction (data_colab.yaml absolute runtime root). E01/E02 pretrained yolov8n.pt, E03 yolov8s.pt; 100 target epochs, batch16, patience30, seed42, same recorded augmentation settings as EXPERIMENT_LOG. GPU, time/version/session logging. Do not rerun previous experiments blindly; archive args, results, best/last/checkpoints, curves/CM and validation summaries. E03 resume discussed; no assumption of identical optimizer/hardware.
+- Previous Mac error notebook uses V2.1 val; input according to model 640,800,800, predict floor .001, NMS .7, max300, batch1. Reuse predictions and compute custom AP, common threshold .25 match IoU .50, threshold sweep. Review selected gallery via `Cambodia_Traffic_Sign_V2_1_Visual_Error_Review(1).ipynb`; after filling visual_review.csv rerun summary/export cells, not blank initial summary. User completed 161 cases.
+- Dataset patterns notebook train and val; galleries by class and original-image area ranges, no inference; range notebook reuses prior error records; no test. Source `v2_1_dataset_characteristics_review.zip` and `v2_1_detection_range_review.zip`. Original 42 audit and class_map optional separate. E02 summary and master detailed report lecturer's preliminary documents.
+
+## 5. Improve training annotations (Stage2A through 2E)
+1. Run `Cambodia_Traffic_Sign_Stage2_Targeted_Improvement.ipynb` to audit train instances/visual augmentation previews; seven priority classes, existing E02 augmentation baseline, no new training. 
+2. Run `Cambodia_Traffic_Sign_Stage2B_Annotation_Completeness.ipynb` local. E02 best.pt SHA from registry; extract only train; signature-based SQLite persistent predictions, conf=.10 NMS=.70 max_det100 imgsz800 batch4, no flips/augment/no held-out data decoded. Class-independent overlap categories as ERROR_ANALYSIS; select candidate suggestions and 150 random images. User completes reviews (one decision per candidate, not per image; same image may appear multiple candidates), use original filename and hashed review_image. 
+3. Use local editor(s) for human-verifiable additions. `traffic_sign_annotation_editor_v2_1.py --folder "<Mac base>/stage2b_annotation_completeness/7d0c366b84940e1f"` (folder contains reviews and train_cache sibling). Resolve prior inconsistent notes and random missing/uncertain; then confirmed missing without matching blue box and candidate checks. Focus green = locked original, yellow = current E02 suggestion, blue = manually accepted annotation. Use yellow as blue draft if exact correct class/box, or draw/adjust. Batch import only already-confirmed yellow boxes with no issues and verify queue; editor uses overlap safeguards, never silently overwrite existing labels. Export patch ZIP and human review CSV/JSON history. Reject earlier 17-box export for final. Exclude unresolved ID f8c71ffa3876d9b8, not its separate human-drawn PedestrianCrossing. 
+4. Run Stage2E notebook sections 1–5 (6 is next step text). Exact input SHA check, reviewed 67-box patch hash and CSV/JSON reconciliation, normalized coordinates check, class ID/name, train-only identity, duplicate overlap IoU .7 / containment .95 check, append original label bytes, write new ZIP atomically. Validate ALL images, unchanged val/test byte-for-byte, class distributions and changed-label ledger. Keep both historical versions. Archive audit evidence, hash final. Stage2E expected SHA ad1c2a864b98dd211b7b6b52a8f8a80fc402f815be0048c750eeb10bbb44e2af. 
+5. Upload actual `cambodia_dataset_v2_2_FINAL.zip` to Google Drive datasets; user reported uploaded. Do not upload review ZIP instead. Original V2.1 untouched.
+
+## 6. E04 Colab notebook run protocol
+`Cambodia_Traffic_Sign_V2_2_E04_Training_Colab.ipynb`
+1. mount Drive and configure E04 dataset/weights paths/GPU, action auto (fresh/verified resume) or evaluate existing completed run.
+2. pin and verify Ultra 8.4.227, torch CUDA/GPU environment record. Fresh E02 setup/args embedded, versioned control folder, no overwriting previous run with different parameters.
+3. verify DATA_ZIP expected SHA and safe extraction, counts, data.yaml. Use local runtime rather than drive I/O. Verify names to match exact order.
+4. recover/lock E02 settings using original setup.json and args.yaml; compare effective args excluding dataset/project/name, initialize fresh pretrained yolov8n.pt, record checksum. Control recovery route uses last_recovery.pt/last.pt if verified, no resume for actual E04.
+5. train long-running cell, save periodic checkpoints (10 epochs) and progress/recovery. Keep best and last. Actual E04 100 epochs, no resume. 
+6. verify actual training protocol, standalone val E04 best and E02 best using same runtime/split; write per-class metrics, val_metrics_summary.json, model_profile.json, validation_protocol.json, comparison metadata, official CM/curves. 
+7. export review bundle `v2_2_E04_yolov8n_800_review.zip` to Drive (actual upload received). section 8 is what to send. Store checkpoint weights separately; original training evidence ZIP contains no weights.
+ 
+## 7. Stage4A local paired diagnostic notebook
+`Cambodia_Traffic_Sign_Stage4A_E02_E04_Comparative_Error_Analysis.ipynb`, run sections 1–7. On Mac install pin in active Jupyter environment, e.g.:
+```python
+%pip install "ultralytics==8.4.227"
+```
+Restart kernel after installation, re-run Section1 then remaining cells; do not remove strict version check. Actual error: RuntimeError: Expected ultralytics 8.4.227; got 8.4.230. Install pinned version and restart. Actual successful environment as ERROR_ANALYSIS. Notebook used `DEVICE='mps' if torch.backends.mps.is_available() else 'cpu'`, BATCH4, imgsz800, PRED_CONF .001, NMS .70, MAX_DET300, MATCH_IOU .50, FIXED_CONF .25, 15 threshold grid .05,.10,.15,.20,.25,.298,.30,.35,.395,.40,.45,.50,.60,.70,.80; GALLERY_LIMIT60, seed42. 
+- Verify dataset/model SHA and class order, extract/cache val only from V2.2 immutable ZIP; decode labels/images and counts. E02/E04 infer square letterbox (`rect=False,half=False,augment=False,agnostic_nms=False`). Cached raw predictions by model/image SQLite, commit batches; cache signature includes protocol/env/dataset/model SHA. Re-run can resume. Hash config changes; analysis subfolder signature separately includes confidence grid/fixed match/gallery schema. 
+- Compute same class greedy matching with equal thresholds; row per GT keyed image+gt_index, FP per model/image/pred_index, per-image summary, paired classes + sizes. Validate totals, reason counts. Gallery target magenta, unique selected cases and images paired. Review CSV blank by design. Export `stage4a_e02_e04_error_analysis_review.zip`. Completed, no need repeat unless protocol change. 
+- Stage4B uses Python standard library, no ML. Put tool and ZIP side by side, run `python3 traffic_sign_stage4b_review.py` or `python3 traffic_sign_stage4b_review.py "/path/to/stage4a_e02_e04_error_analysis_review.zip"`. Local browser http://127.0.0.1:8765; use --port 8766 if occupied. Save/Next 31 priority (not 60), resume same output folder. Export ZIP; user uploads. Do not treat test writes from development as observations. See ERROR_ANALYSIS for decisions and target colours.
+
+## 8. Planned Stage4C and E05 (not executed)
+- Stage4C inference-only: preserve same best checkpoint/V2.2 val split and labels, define current800 baseline and 960/1024 resolution, same device and software. Use identical threshold grid, NMS/matching protocol, no augment, same batch where possible, log if OOM/fallback rather than hide. Time warm-up and inference separately, sync MPS before/after measured timings; preprocess/postprocess and throughput, latency distribution, memory/CPU, test app device later. Reuse cache keyed resolution; compare per-class and paired detections, keep 800-derived size strata fixed for apples-to-apples comparisons; also record actual input sizes. No validation modification. No metrics yet. 
+- After Stage4B/4C choose next intervention with evidence: annotate/collect diverse small targets/negative backgrounds only on train, audit class distribution and scene groups, create new version and verify unchanged held-out data; or controlled higher training resolution / targeted augmentation ablation (one change, seed/initialization explicit). No training on Mac requested. If cost unavailable use inference-only first; user approval and GPU feasibility before training. Document failed runs/resumes and checkpoint selection. Consider repeats/seeds or clustered uncertainty if compute permits.
+
+## 9. Physical distance and application field pilot (planned; not measured)
+- Pixel-size proxy: `s=min(inputW/originalW,inputH/originalH)`, projected short side `s*min(boxW,boxH)`; padding doesn't enlarge object. Cumulative recall at ≥threshold not disjoint performance. E02 prior answer ≥24px, prefer ≥48px; E04 ≥32px group had 98.98% recall at shared .25; weak <16. This is conditional validation evidence, not required distance in metres or guarantee.
+- Prior pilot proposal (detailed report Rev3, not executed): classes Stop, KeepRight, NoEntry, NoUTurn, SpeedLimit20km_h, CrossRoad; measured 5,10,15,20,25,30,40,50m; 5 captures/class/distance=240 planned captures. Record camera model/lens/zoom, sign physical dimensions, orientation/view angle, illumination, occlusion, resolution; static safe off-road captures, multiple independent signs/locations instead of repeated identical burst only. Use fixed zoom/focus and calibrated intrinsics. Front-facing pinhole approximation D≈f_x*W/w where f_x in px, W known physical sign width, w observed width in consistent image coordinate, calibration/orientation required. Never infer metres from dataset images alone. Update pilot to E02/E04 selected models, E03 if useful; compare same images, threshold frozen for pilot; independent captures separate from held-out benchmark. 
+- Report recall and sample sizes vs measured distance, confidence/IoU conditional on match, false-positive rates/hard background, localization, latency and uncertainty; account for scene cluster dependence. Six-class pilot does not establish universal range all25. App camera mode, deployment inference runtime (e.g. export format TBD), memory/energy, unknown rejection, traffic-rule database from authoritative Cambodian sources and multilingual requirements to be designed/validated. Educational aid only, not substitute for safe driving/manual traffic signs.

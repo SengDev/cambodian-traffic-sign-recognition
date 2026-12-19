@@ -1,4 +1,3 @@
-cat > .gitignore <<'EOF'
 # macOS
 .DS_Store
 
@@ -18,25 +17,53 @@ venv/
 !.env.example
 credentials.json
 
+# Local configuration
+*.local.yaml
+*.local.yml
+*.local.json
+
 # Large datasets and archives
 *.zip
 *.tar
 *.tar.gz
 *.7z
+*.rar
+*.tar.bz2
+*.tar.xz
 
 # Model weights and checkpoints
+/weights/
+/checkpoints/
 *.pt
 *.pth
 *.onnx
 *.ckpt
 *.safetensors
+*.engine
+*.tflite
+*.mlmodel
+*.mlpackage/
 
-# Raw datasets
-data/raw/
-data/processed/
+# Research datasets
+/data/
+/datasets/
+
+# Training and inference outputs
+/runs/
+/wandb/
+/mlruns/
+
+# Generated caches
+/caches/
+.cache/
+*.cache
+.mypy_cache/
+.ruff_cache/
+
+# Local review working state
+/stage4b_review_output/
 
 # Temporary files
 tmp/
 temp/
 *.log
-EOF
